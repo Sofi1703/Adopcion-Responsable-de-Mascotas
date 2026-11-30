@@ -12,16 +12,11 @@ Peticiones del aplicativo, con el objeto que recibe el controller y el JSON que 
 
 ### Identificación
 
-Sin login real: el cliente envía dos cabeceras y el servidor las usa para autorizar y para llenar `actor` en el historial.
+Las rutas protegidas esperan HTTP Basic. El servidor obtiene el rol y el nombre de usuario de la cuenta autenticada y usa esa identidad para autorizar y registrar el actor del historial.
 
-| Cabecera | Valor |
-|---|---|
-| `X-Rol` | `FUNDACION`, `COORDINADOR` o `SOLICITANTE` |
-| `X-Usuario` | Nombre del empleado, o el correo si el rol es `SOLICITANTE` |
+Un solicitante es dueño de una solicitud cuando el correo de su cuenta coincide con `solicitante_correo`, sin importar mayúsculas. Las cuentas `ADMIN` también pueden realizar las operaciones de la fundación.
 
-Un solicitante es "dueño" de una solicitud cuando `X-Usuario` coincide (sin importar mayúsculas) con `solicitante_correo`.
-
-### Formato de error (todos los endpoints)
+### Formato de error de la aplicación
 
 ```json
 {
@@ -34,7 +29,7 @@ Un solicitante es "dueño" de una solicitud cuando `X-Usuario` coincide (sin imp
 }
 ```
 
-`codigo` lleva la regla incumplida (`RN-01`, `RN-02`, `RN-05`, `RN-06`) o `VALIDACION`, `NO_ENCONTRADO`, `NO_AUTENTICADO`, `SIN_PERMISO`, `CONFLICTO` (409 que no corresponde a una regla, por ejemplo eliminar una mascota con solicitudes). En un 400 de validación se agrega `"errores": [{ "campo": "...", "mensaje": "..." }]`.
+`codigo` lleva la regla incumplida (`RN-01`, `RN-02`, `RN-05`, `RN-06`) o el tipo de error de aplicación. En un 400 de validación se agrega `"errores": [{ "campo": "...", "mensaje": "..." }]`. Los rechazos 401 y 403 emitidos por la cadena de Spring Security se identifican por el estado HTTP.
 
 ## Resumen
 
@@ -42,13 +37,13 @@ Un solicitante es "dueño" de una solicitud cuando `X-Usuario` coincide (sin imp
 |---|---|---|---|---|
 | 1 | GET | `/api/mascotas?estado=` | Público | 200 |
 | 2 | GET | `/api/mascotas/{id}` | Público | 200 |
-| 3 | POST | `/api/mascotas` | FUNDACION | 201 |
-| 4 | PUT | `/api/mascotas/{id}` | FUNDACION | 200 |
-| 5 | DELETE | `/api/mascotas/{id}` | FUNDACION | 204 |
+| 3 | POST | `/api/mascotas` | FUNDACION, ADMIN | 201 |
+| 4 | PUT | `/api/mascotas/{id}` | FUNDACION, ADMIN | 200 |
+| 5 | DELETE | `/api/mascotas/{id}` | ADMIN | 204 |
 | 6 | POST | `/api/solicitudes-adopcion` | Público (con datos del solicitante) | 201 |
-| 7 | GET | `/api/solicitudes?mascotaId=&estado=` | FUNDACION, COORDINADOR | 200 |
-| 8 | GET | `/api/solicitudes/{id}` | Staff o solicitante dueño | 200 |
-| 9 | PATCH | `/api/solicitudes/{id}/estado` | FUNDACION, COORDINADOR | 200 |
+| 7 | GET | `/api/solicitudes?mascotaId=&estado=` | FUNDACION, COORDINADOR, ADMIN | 200 |
+| 8 | GET | `/api/solicitudes/{id}` | Personal, ADMIN o solicitante dueño | 200 |
+| 9 | PATCH | `/api/solicitudes/{id}/estado` | FUNDACION, COORDINADOR, ADMIN | 200 |
 | 10 | DELETE | `/api/solicitudes/{id}` | Solicitante dueño | 204 |
 
 Los números 1, 4, 6, 8, 9 y 10 son los del enunciado. Los demás (2, 3, 5, 7) son extras para completar el CRUD.
@@ -166,7 +161,7 @@ Reemplaza la ficha pública completa. Lo que no se envíe en los campos opcional
 
 ### 5. DELETE `/api/mascotas/{id}`
 
-Solo se puede eliminar una mascota sin solicitudes, para no perder la trazabilidad.
+Una cuenta `ADMIN` puede eliminar una mascota sin solicitudes registradas. Las fichas con solicitudes se conservan para mantener la trazabilidad.
 
 - **Objeto al controller:** ninguno
 - **Respuesta 204** sin cuerpo
@@ -254,7 +249,7 @@ Consulta autorizada. El personal ve cualquier solicitud; un solicitante solo la 
 
 - **Objeto al controller:** ninguno, solo `id`
 - **Respuesta 200:** `SolicitudDetalleResponse` (el mismo JSON del punto 6, con el historial completo)
-- **Errores:** 401 (faltan cabeceras), 403 (solicitante que no es dueño), 404
+- **Errores:** 401 (faltan credenciales válidas), 403 (solicitante que no es dueño), 404
 
 ### 9. PATCH `/api/solicitudes/{id}/estado`
 
@@ -305,9 +300,9 @@ El solicitante retira su solicitud. No se borra la fila: se llena `retirada_en` 
 
 ## Decisiones de diseño
 
-1. La identificación es simulada con las cabeceras `X-Rol` y `X-Usuario` (no hay login real)
-2. Crear una solicitud (6) es público y no requiere cabeceras, porque el solicitante no tiene cuenta
+1. Spring Security valida las credenciales de HTTP Basic y proporciona la identidad a los controladores
+2. Crear una solicitud (6) es público y se puede hacer sin tener una cuenta
 3. El listado de solicitudes (7) es solo para el personal; un solicitante consulta las suyas por id (8)
 4. Una mascota solo se elimina (5) si no tiene solicitudes, para conservar la trazabilidad
 5. El historial viaja dentro del detalle de la solicitud y no en un endpoint aparte
-6. Todos los errores usan el mismo formato con el campo `codigo`
+6. Los errores de aplicación se identifican con el campo `codigo`

@@ -89,18 +89,15 @@ Luego ejecutar desde *Run and Debug* con la configuración `AdopcionMascotas`.
 
 ## Pruebas manuales
 
-En la carpeta `bruno/` hay una colección de [Bruno](https://www.usebruno.com/) con todas las peticiones, numeradas en el orden del flujo completo. Se abre con *Open Collection* y se elige el entorno `local`.
+Importa la [colección de Postman](docs/seguridad-sofia.postman_collection.json) y ejecuta las seis peticiones en orden contra la API local. La colección usa una ficha temporal para las pruebas de eliminación. La [guía del taller](docs/taller-seguridad-sofia.md) describe cada caso.
 
-## Identificación (simulada)
+La colección de `bruno/` corresponde a la versión anterior a HTTP Basic.
 
-No hay login real. Las peticiones protegidas envían dos cabeceras:
+## Identificación y permisos
 
-| Cabecera | Valor |
-|---|---|
-| `X-Rol` | `FUNDACION`, `COORDINADOR` o `SOLICITANTE` |
-| `X-Usuario` | Nombre del empleado, o el correo si el rol es `SOLICITANTE` |
+Las rutas protegidas usan HTTP Basic con cuentas de demostración en memoria. Spring Security valida las contraseñas con BCrypt y proporciona el rol y el usuario autenticado a la lógica de adopciones.
 
-Un solicitante solo puede ver y retirar las solicitudes cuyo correo coincide con su `X-Usuario`.
+Un solicitante solo puede ver y retirar las solicitudes cuyo correo coincide con el correo de su cuenta. Las cuentas de administración también pueden realizar las operaciones de la fundación.
 
 ## Endpoints
 
@@ -110,13 +107,13 @@ El detalle de cada petición (objeto de entrada, JSON de respuesta, validaciones
 |---|---|---|
 | GET | `/api/mascotas?estado=` | Público |
 | GET | `/api/mascotas/{id}` | Público |
-| POST | `/api/mascotas` | Fundación |
-| PUT | `/api/mascotas/{id}` | Fundación |
-| DELETE | `/api/mascotas/{id}` | Fundación |
+| POST | `/api/mascotas` | Fundación o administración |
+| PUT | `/api/mascotas/{id}` | Fundación o administración |
+| DELETE | `/api/mascotas/{id}` | Administración |
 | POST | `/api/solicitudes-adopcion` | Público |
-| GET | `/api/solicitudes?mascotaId=&estado=` | Fundación, coordinador |
-| GET | `/api/solicitudes/{id}` | Personal o solicitante dueño |
-| PATCH | `/api/solicitudes/{id}/estado` | Fundación, coordinador |
+| GET | `/api/solicitudes?mascotaId=&estado=` | Fundación, coordinación o administración |
+| GET | `/api/solicitudes/{id}` | Personal, administración o solicitante dueño |
+| PATCH | `/api/solicitudes/{id}/estado` | Fundación, coordinación o administración |
 | DELETE | `/api/solicitudes/{id}` | Solicitante dueño |
 
 ## Reglas de negocio y dónde se aplican
@@ -139,4 +136,4 @@ Transiciones válidas: `RECIBIDA` pasa a `EN_REVISION` o `RECHAZADA`, y `EN_REVI
 - Se usan DTO para no exponer las entidades ni los datos de contacto
 - Aprobar una adopción es una sola transacción: se cambia la solicitud, la mascota y las demás solicitudes, o no se guarda nada
 - Las operaciones que cambian solicitudes bloquean primero la fila de la mascota (`SELECT FOR UPDATE`) para que dos peticiones simultáneas no adopten la misma mascota dos veces
-- Todos los errores usan el mismo formato JSON, con el campo `codigo` que indica la regla incumplida (`RN-01`, `RN-02`, `RN-05`, `RN-06`) o el tipo de error
+- Los errores de negocio usan un JSON con el campo `codigo`. Los rechazos de la cadena de seguridad se identifican por el estado HTTP.

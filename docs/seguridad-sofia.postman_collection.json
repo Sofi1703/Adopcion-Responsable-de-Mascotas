@@ -1,0 +1,362 @@
+{
+  "info": {
+    "name": "Adopción responsable | Spring Security | Sofía",
+    "description": "Ejecuta las seis peticiones en orden contra la API local. Las dos peticiones DELETE usan únicamente la ficha temporal creada en la petición 03.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "usuarioFundacion",
+      "value": "equipo-refugio",
+      "type": "string"
+    },
+    {
+      "key": "claveFundacion",
+      "value": "aula-refugio-31",
+      "type": "string"
+    },
+    {
+      "key": "usuarioAdmin",
+      "value": "admin-refugio",
+      "type": "string"
+    },
+    {
+      "key": "claveAdmin",
+      "value": "aula-admin-64",
+      "type": "string"
+    },
+    {
+      "key": "mascotaId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Catálogo público",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/mascotas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "mascotas"
+          ]
+        }
+      }
+    },
+    {
+      "name": "02 Crear ficha sin credenciales",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/mascotas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "mascotas"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ficha temporal del taller\",\n  \"especie\": \"Gato\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "03 Crear ficha como fundación",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('mascotaId', '');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "    const id = pm.response.json().id;",
+              "    pm.expect(id).to.be.a('number');",
+              "    pm.collectionVariables.set('mascotaId', String(id));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{usuarioFundacion}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{claveFundacion}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/mascotas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "mascotas"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ficha temporal del taller\",\n  \"especie\": \"Gato\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "04 Borrar ficha como fundación",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const mascotaId = pm.collectionVariables.get('mascotaId');",
+              "if (!/^[1-9][0-9]*$/.test(mascotaId || '')) {",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.variables.set('mascotaId', mascotaId);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{usuarioFundacion}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{claveFundacion}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/mascotas/{{mascotaId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "mascotas",
+            "{{mascotaId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "05 Borrar la ficha temporal como administración",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const mascotaId = pm.collectionVariables.get('mascotaId');",
+              "if (!/^[1-9][0-9]*$/.test(mascotaId || '')) {",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.variables.set('mascotaId', mascotaId);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 204', () => pm.response.to.have.status(204));",
+              "if (pm.response.code === 204) {",
+              "    pm.collectionVariables.set('mascotaId', '');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{usuarioAdmin}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{claveAdmin}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/mascotas/{{mascotaId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "mascotas",
+            "{{mascotaId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "06 Crear ficha con contraseña incorrecta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{usuarioFundacion}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "incorrecta",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/mascotas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "mascotas"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ficha temporal del taller\",\n  \"especie\": \"Gato\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
